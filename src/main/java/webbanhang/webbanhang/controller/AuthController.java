@@ -25,16 +25,24 @@ public class AuthController {
     @GetMapping("/login")
     public String showLoginPage(@RequestParam(value = "registered", required = false) String registered,
                                 @RequestParam(value = "accessDenied", required = false) String accessDenied,
+                                @RequestParam(value = "oauthError", required = false) String oauthError,
+                                @RequestParam(value = "oauthEmailMissing", required = false) String oauthEmailMissing,
                                 @RequestParam(value = "error", required = false) String error,
                                 Model model) {
         if (registered != null) {
-            model.addAttribute("successMessage", "Dang ky thanh cong. Vui long dang nhap.");
+            model.addAttribute("successMessage", "Đăng ký thành công. Vui lòng đăng nhập.");
         }
         if (accessDenied != null) {
-            model.addAttribute("errorMessage", "Ban can dang nhap bang tai khoan ADMIN de truy cap trang quan tri.");
+            model.addAttribute("errorMessage", "Bạn cần đăng nhập bằng tài khoản ADMIN để truy cập trang quản trị.");
         }
         if (error != null) {
-            model.addAttribute("errorMessage", "Email hoac mat khau khong hop le.");
+            model.addAttribute("errorMessage", "Email hoặc mật khẩu không hợp lệ.");
+        }
+        if (oauthError != null) {
+            model.addAttribute("errorMessage", "Đăng nhập Google/Facebook thất bại. Vui lòng thử lại.");
+        }
+        if (oauthEmailMissing != null) {
+            model.addAttribute("errorMessage", "Không lấy được email từ tài khoản social. Hãy cấp quyền email và thử lại.");
         }
         return "auth/login";
     }
@@ -46,14 +54,14 @@ public class AuthController {
                         Model model) {
         boolean validInput = email != null && !email.isBlank() && password != null && !password.isBlank();
         if (!validInput) {
-            model.addAttribute("errorMessage", "Email hoac mat khau khong hop le.");
+            model.addAttribute("errorMessage", "Email hoặc mật khẩu không hợp lệ.");
             model.addAttribute("email", email);
             return "auth/login";
         }
 
         User user = userService.authenticate(email, password).orElse(null);
         if (user == null) {
-            model.addAttribute("errorMessage", "Email hoac mat khau khong hop le.");
+            model.addAttribute("errorMessage", "Email hoặc mật khẩu không hợp lệ.");
             model.addAttribute("email", email);
             return "auth/login";
         }
@@ -64,7 +72,7 @@ public class AuthController {
         if (Role.ROLE_ADMIN.equalsIgnoreCase(roleName)) {
             return "redirect:/";
         }
-        return "redirect:/shop";
+        return "redirect:/shop?justLoggedIn=1";
     }
 
     @GetMapping("/logout")
@@ -85,21 +93,21 @@ public class AuthController {
                            @RequestParam("confirmPassword") String confirmPassword,
                            Model model) {
         if (fullName == null || fullName.isBlank() || email == null || email.isBlank()) {
-            model.addAttribute("errorMessage", "Vui long nhap day du thong tin.");
+            model.addAttribute("errorMessage", "Vui lòng nhập đầy đủ thông tin.");
             model.addAttribute("fullName", fullName);
             model.addAttribute("email", email);
             return "auth/register";
         }
 
         if (password == null || password.isBlank() || !password.equals(confirmPassword)) {
-            model.addAttribute("errorMessage", "Mat khau xac nhan khong khop.");
+            model.addAttribute("errorMessage", "Mật khẩu xác nhận không khớp.");
             model.addAttribute("fullName", fullName);
             model.addAttribute("email", email);
             return "auth/register";
         }
 
         if (userService.existsByEmail(email)) {
-            model.addAttribute("errorMessage", "Email da ton tai.");
+            model.addAttribute("errorMessage", "Email đã tồn tại.");
             model.addAttribute("fullName", fullName);
             model.addAttribute("email", email);
             return "auth/register";

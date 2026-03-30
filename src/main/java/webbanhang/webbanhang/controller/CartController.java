@@ -21,7 +21,10 @@ public class CartController {
     public String cartPage(HttpSession session, Model model) {
         Long userId = getCurrentUserId(session);
         if (userId == null) {
-            return "redirect:/auth/login?error=1";
+            model.addAttribute("cartItems", java.util.List.of());
+            model.addAttribute("cartTotal", java.math.BigDecimal.ZERO);
+            model.addAttribute("cartCount", 0L);
+            return "cart/list";
         }
 
         model.addAttribute("cartItems", cartService.getCartItems(userId));

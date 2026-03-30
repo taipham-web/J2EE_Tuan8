@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -88,6 +89,39 @@ public class UserService {
 
 		return getUserByEmail(email)
 				.filter(user -> user.getPassword() != null && passwordEncoder.matches(rawPassword, user.getPassword()));
+	}
+
+	public User findOrCreateOAuthUser(String fullName, String email) {
+		String normalizedEmail = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+		if (normalizedEmail == null || normalizedEmail.isBlank()) {
+			throw new IllegalArgumentException("Email khong hop le.");
+		}
+
+		Optional<User> existingUser = getUserByEmail(normalizedEmail);
+		if (existingUser.isPresent()) {
+			User user = existingUser.get();
+			boolean shouldSave = false;
+			if ((user.getFullName() == null || user.getFullName().isBlank()) && fullName != null && !fullName.isBlank()) {
+				user.setFullName(fullName.trim());
+				shouldSave = true;
+			}
+			if (user.getRole() == null) {
+				user.setRole(getOrCreateRole(Role.ROLE_USER));
+				shouldSave = true;
+			}
+			if (user.getPassword() == null || user.getPassword().isBlank()) {
+				user.setPassword(UUID.randomUUID().toString());
+				shouldSave = true;
+			}
+			return shouldSave ? saveUser(user) : user;
+		}
+
+		User newUser = new User();
+		newUser.setEmail(normalizedEmail);
+		newUser.setFullName((fullName == null || fullName.isBlank()) ? "Social User" : fullName.trim());
+		newUser.setPassword(UUID.randomUUID().toString());
+		newUser.setRole(getOrCreateRole(Role.ROLE_USER));
+		return saveUser(newUser);
 	}
 
 	public User createDefaultAdminIfMissing(String fullName, String email, String rawPassword) {

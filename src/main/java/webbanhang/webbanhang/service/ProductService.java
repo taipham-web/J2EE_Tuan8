@@ -22,6 +22,10 @@ public class ProductService {
     public Optional<Product> getProductById(Long id) {
         return productRepository.findById(id);
     }
+
+    public List<Product> getProductsByIds(List<Long> ids) {
+        return productRepository.findAllById(ids);
+    }
     
     public Product saveProduct(Product product) {
         return productRepository.save(product);

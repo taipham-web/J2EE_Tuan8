@@ -1,0 +1,215 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Yêu thích - ShopPro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link th:href="@{/css/shop-header.css}" rel="stylesheet" />
+    <style>
+      :root {
+        --shop-blue: #1b6ca8;
+        --shop-blue-dark: #165e93;
+        --shop-muted: #6b7280;
+        --shop-bg: #f5f7fa;
+        --shop-border: #e4e7ec;
+      }
+
+      body {
+        background: linear-gradient(180deg, #f2f6fb 0%, #eef3f8 100%);
+        color: #1f2a37;
+      }
+
+      .store-wrap {
+        background: #ffffff;
+        border: 1px solid #d8dde6;
+        border-radius: 14px;
+        overflow: hidden;
+        margin: 22px auto;
+        max-width: 1280px;
+        box-shadow: 0 18px 50px rgba(27, 45, 74, 0.08);
+      }
+
+      .wishlist-content {
+        padding: 24px 28px 32px;
+      }
+
+      .wishlist-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 16px;
+      }
+
+      .wishlist-card {
+        border: 1px solid var(--shop-border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .wishlist-card img {
+        width: 100%;
+        height: 170px;
+        object-fit: cover;
+        border-bottom: 1px solid #eef2f8;
+      }
+
+      .wishlist-body {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .wishlist-name {
+        font-weight: 700;
+        line-height: 1.4;
+        min-height: 40px;
+      }
+
+      .wishlist-price {
+        color: #1b6ca8;
+        font-weight: 800;
+      }
+
+      .wishlist-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: auto;
+      }
+
+      .wishlist-actions form,
+      .wishlist-actions a {
+        flex: 1;
+      }
+
+      .wishlist-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        font-size: 1.05rem;
+      }
+
+      .wishlist-empty {
+        border: 1px dashed #d3ddf2;
+        border-radius: 10px;
+        padding: 24px;
+        text-align: center;
+        color: #677790;
+      }
+
+      @media (max-width: 768px) {
+        .wishlist-content {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="store-wrap">
+      <div
+        th:replace="~{fragments/shop-header :: shopHeader('Wishlist', '', ${false})}"
+      ></div>
+
+      <section class="wishlist-content">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Sản phẩm yêu thích</h2>
+          <span class="text-secondary"
+            >Tổng: <strong th:text="${wishlistCount}">0</strong></span
+          >
+        </div>
+
+        <div
+          class="wishlist-grid"
+          th:if="${wishlistItems != null && !wishlistItems.isEmpty()}"
+        >
+          <article class="wishlist-card" th:each="item : ${wishlistItems}">
+            <img
+              th:src="${item.product.image != null && !item.product.image.isBlank()} ? ${item.product.image} : 'https://via.placeholder.com/360x240?text=ShopPro'"
+              alt="wishlist image"
+            />
+            <div class="wishlist-body">
+              <div class="wishlist-name" th:text="${item.product.name}">
+                Product name
+              </div>
+              <div
+                class="wishlist-price"
+                th:text="${#numbers.formatDecimal(item.product.price, 0, 'COMMA', 0, 'POINT')} + ' đ'"
+              >
+                0 đ
+              </div>
+              <div class="wishlist-actions">
+                <form th:action="@{/cart/add}" method="post">
+                  <input
+                    type="hidden"
+                    name="productId"
+                    th:value="${item.product.id}"
+                  />
+                  <input type="hidden" name="quantity" value="1" />
+                  <input
+                    type="hidden"
+                    name="redirect"
+                    th:value="@{/wishlist}"
+                  />
+                  <button
+                    class="btn btn-sm btn-outline-primary w-100 wishlist-icon-btn"
+                    type="submit"
+                    title="Thêm vào giỏ hàng"
+                  >
+                    <i class="fas fa-cart-plus"></i>
+                  </button>
+                </form>
+                <form th:action="@{/wishlist/remove}" method="post">
+                  <input
+                    type="hidden"
+                    name="productId"
+                    th:value="${item.product.id}"
+                  />
+                  <button
+                    class="btn btn-sm btn-outline-danger w-100 wishlist-icon-btn"
+                    type="submit"
+                    title="Xóa khỏi yêu thích"
+                  >
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </div>
+              <a
+                th:href="@{/shop/products/{id}(id=${item.product.id})}"
+                class="btn btn-sm btn-primary w-100"
+                >Xem chi tiết</a
+              >
+            </div>
+          </article>
+        </div>
+
+        <div
+          class="wishlist-empty"
+          th:if="${wishlistItems == null || wishlistItems.isEmpty()}"
+        >
+          Bạn chưa có sản phẩm yêu thích.
+          <a th:href="@{/shop}">Khám phá ngay</a>.
+        </div>
+      </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

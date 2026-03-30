@@ -11,6 +11,9 @@ import webbanhang.webbanhang.entity.Product;
 import webbanhang.webbanhang.service.CategoryService;
 import webbanhang.webbanhang.service.ProductService;
 
+import java.util.List;
+import java.util.stream.IntStream;
+
 @Controller
 @RequestMapping("/products")
 public class ProductController {
@@ -23,8 +26,15 @@ public class ProductController {
     
     // Hiển thị danh sách sản phẩm
     @GetMapping
-    public String listProducts(Model model) {
-        model.addAttribute("products", productService.getAllProducts());
+    public String listProducts(@RequestParam(value = "keyword", required = false) String keyword,
+                               @RequestParam(value = "page", defaultValue = "1") int page,
+                               @RequestParam(value = "size", defaultValue = "8") int size,
+                               Model model) {
+        List<Product> products = (keyword != null && !keyword.isBlank())
+                ? productService.searchByName(keyword)
+                : productService.getAllProducts();
+        applyPagination(model, products, page, size);
+        model.addAttribute("keyword", keyword == null ? "" : keyword);
         return "products/list";
     }
     
@@ -103,9 +113,31 @@ public class ProductController {
     
     // Tìm kiếm sản phẩm
     @GetMapping("/search")
-    public String searchProducts(@RequestParam String keyword, Model model) {
-        model.addAttribute("products", productService.searchByName(keyword));
-        model.addAttribute("keyword", keyword);
-        return "products/list";
+    public String searchProducts(@RequestParam String keyword,
+                                 @RequestParam(value = "page", defaultValue = "1") int page,
+                                 @RequestParam(value = "size", defaultValue = "8") int size,
+                                 Model model) {
+        return listProducts(keyword, page, size, model);
+    }
+
+    private void applyPagination(Model model, List<Product> products, int page, int size) {
+        int pageSize = Math.min(8, Math.max(1, size));
+        int totalItems = products.size();
+        int totalPages = totalItems == 0 ? 1 : (int) Math.ceil((double) totalItems / pageSize);
+        int currentPage = Math.min(Math.max(1, page), totalPages);
+        int fromIndex = (currentPage - 1) * pageSize;
+        int toIndex = Math.min(fromIndex + pageSize, totalItems);
+
+        List<Product> pageProducts = fromIndex >= totalItems
+                ? List.of()
+                : products.subList(fromIndex, toIndex);
+
+        model.addAttribute("products", pageProducts);
+        model.addAttribute("currentPage", currentPage);
+        model.addAttribute("pageSize", pageSize);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("pageNumbers", IntStream.rangeClosed(1, totalPages).boxed().toList());
+        model.addAttribute("hasPrevious", currentPage > 1);
+        model.addAttribute("hasNext", currentPage < totalPages);
     }
 }

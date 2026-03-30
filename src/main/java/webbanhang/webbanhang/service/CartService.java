@@ -92,4 +92,12 @@ public class CartService {
         }
         cartItemRepository.deleteByUserIdAndProductId(userId, productId);
     }
+
+    @Transactional
+    public void clearCart(Long userId) {
+        if (userId == null) {
+            return;
+        }
+        cartItemRepository.deleteByUserId(userId);
+    }
 }

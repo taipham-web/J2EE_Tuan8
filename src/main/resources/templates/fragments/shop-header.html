@@ -56,18 +56,29 @@
               >0</span
             ></a
           >
-          <a th:href="@{/shop}" style="color: #ffffff"
+          <a th:href="@{/wishlist}" style="color: #ffffff"
             ><i class="far fa-heart"></i
           ></a>
-          <a th:href="@{/auth/logout}" style="color: #ffffff"
+          <a th:href="@{/profile}" style="color: #ffffff"
             ><i class="far fa-user"></i
+          ></a>
+          <a th:href="@{/auth/logout}" style="color: #ffffff"
+            ><i class="fas fa-right-from-bracket"></i
           ></a>
         </div>
       </div>
 
       <div class="store-menu">
         <div class="menu-left">
-          <span><i class="fas fa-list"></i> All Category</span>
+          <div class="category-dropdown" data-category-dropdown>
+            <button type="button" class="category-trigger">
+              <i class="fas fa-list"></i> All Category
+            </button>
+            <div class="category-menu" data-category-menu>
+              <a th:href="@{/shop}">All Products</a>
+              <div class="category-loading">Loading categories...</div>
+            </div>
+          </div>
           <span><i class="fas fa-location-dot"></i> Track Order</span>
           <span><i class="fas fa-headphones"></i> Customer Support</span>
           <span><i class="fas fa-circle-info"></i> Need Help</span>
@@ -79,6 +90,66 @@
         <i class="fas fa-house"></i> Home &nbsp;&gt;&nbsp; Shop &nbsp;&gt;&nbsp;
         <span th:text="${breadcrumbLabel}">Shop Grid</span>
       </div>
+
+      <script>
+        (function () {
+          var dropdowns = document.querySelectorAll("[data-category-dropdown]");
+          if (!dropdowns.length) {
+            return;
+          }
+
+          async function loadCategories(menu) {
+            try {
+              var response = await fetch("/api/categories/menu", {
+                credentials: "same-origin",
+              });
+              if (!response.ok) {
+                throw new Error("Cannot load categories");
+              }
+
+              var categories = await response.json();
+              var links =
+                '<a href="/shop">All Products</a>' +
+                categories
+                  .map(function (category) {
+                    return (
+                      '<a href="/shop?categoryId=' +
+                      category.id +
+                      '">' +
+                      category.name +
+                      "</a>"
+                    );
+                  })
+                  .join("");
+              menu.innerHTML = links;
+            } catch (err) {
+              menu.innerHTML =
+                '<a href="/shop">All Products</a>' +
+                '<div class="category-loading">Unable to load categories</div>';
+            }
+          }
+
+          dropdowns.forEach(function (dropdown) {
+            var trigger = dropdown.querySelector(".category-trigger");
+            var menu = dropdown.querySelector("[data-category-menu]");
+            if (!trigger || !menu) {
+              return;
+            }
+
+            loadCategories(menu);
+
+            trigger.addEventListener("click", function () {
+              dropdown.classList.toggle("is-open");
+            });
+
+            document.addEventListener("click", function (event) {
+              if (!dropdown.contains(event.target)) {
+                dropdown.classList.remove("is-open");
+              }
+            });
+          });
+        })();
+      </script>
     </div>
   </body>
 </html>

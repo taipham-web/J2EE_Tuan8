@@ -13,6 +13,7 @@ import webbanhang.webbanhang.entity.Product;
 import webbanhang.webbanhang.service.CategoryService;
 import webbanhang.webbanhang.service.CartService;
 import webbanhang.webbanhang.service.ProductService;
+import webbanhang.webbanhang.service.WishlistService;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -33,6 +34,9 @@ public class ShopController {
 
     @Autowired
     private CartService cartService;
+
+    @Autowired
+    private WishlistService wishlistService;
 
     @GetMapping
     public String shopHome(@RequestParam(value = "keyword", required = false) String keyword,
@@ -109,7 +113,7 @@ public class ShopController {
         }
         products = products.stream().sorted(comparator).collect(Collectors.toList());
 
-        int pageSize = Math.max(1, size);
+        int pageSize = Math.min(8, Math.max(1, size));
         int resultCount = products.size();
         int totalPages = resultCount == 0 ? 1 : (int) Math.ceil((double) resultCount / pageSize);
         int currentPage = Math.min(Math.max(1, page), totalPages);
@@ -136,7 +140,9 @@ public class ShopController {
         model.addAttribute("priceCeil", defaultCeil);
         model.addAttribute("effectiveMinPrice", effectiveMinPrice);
         model.addAttribute("effectiveMaxPrice", effectiveMaxPrice);
-        model.addAttribute("cartCount", cartService.countItems(getCurrentUserId(session)));
+        Long currentUserId = getCurrentUserId(session);
+        model.addAttribute("cartCount", cartService.countItems(currentUserId));
+        model.addAttribute("wishlistedProductIds", wishlistService.getWishlistedProductIds(currentUserId));
         return "shop/list";
     }
 
@@ -159,7 +165,9 @@ public class ShopController {
 
         model.addAttribute("product", product);
         model.addAttribute("relatedProducts", relatedProducts);
-        model.addAttribute("cartCount", cartService.countItems(getCurrentUserId(session)));
+        Long currentUserId = getCurrentUserId(session);
+        model.addAttribute("cartCount", cartService.countItems(currentUserId));
+        model.addAttribute("isWishlisted", wishlistService.isWishlisted(currentUserId, id));
         return "shop/detail";
     }
 
